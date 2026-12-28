@@ -16,11 +16,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavHostController
 import com.portfolio.queueflow.R
 import com.portfolio.queueflow.domain.queue.TokenStatus
 import com.portfolio.queueflow.domain.queue.isActive
@@ -56,7 +54,12 @@ import com.portfolio.queueflow.ui.theme.QueueTheme
 import com.portfolio.queueflow.ui.theme.ThemeSettings
 import kotlinx.coroutines.launch
 
-private enum class DemoRole { CUSTOMER, STAFF }
+private fun NavHostController.openRoleHome(route: String) {
+    navigate(route) {
+        popUpTo("role") { inclusive = false }
+        launchSingleTop = true
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +67,6 @@ fun QueueFlowNavHost(onDarkChange: (Boolean) -> Unit) {
     val nav = rememberNavController()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route ?: "splash"
     val isSplash = route == "splash"
-    var role by rememberSaveable { mutableStateOf<DemoRole?>(null) }
     val branchesVm: BranchesViewModel = hiltViewModel()
     val loginVm: LoginViewModel = hiltViewModel()
     val queueVm: CustomerQueueViewModel = hiltViewModel()
@@ -79,15 +81,23 @@ fun QueueFlowNavHost(onDarkChange: (Boolean) -> Unit) {
     LaunchedEffect(queueVm) {
         queueVm.effects.collect { effect ->
             when (effect) {
-                CustomerQueueUiEffect.Joined -> nav.navigate("active") { launchSingleTop = true }
-                CustomerQueueUiEffect.CheckedIn -> nav.navigate("active") { launchSingleTop = true }
+                CustomerQueueUiEffect.Joined -> nav.navigate("active") {
+                    popUpTo("branches") { inclusive = false }
+                    launchSingleTop = true
+                }
+                CustomerQueueUiEffect.CheckedIn -> {
+                    if (nav.currentDestination?.route == "checkin") nav.popBackStack()
+                }
                 is CustomerQueueUiEffect.Message -> snack.showSnackbar(effect.text)
             }
         }
     }
     LaunchedEffect(loginVm) {
         loginVm.effects.collect { effect ->
-            if (effect == LoginUiEffect.SignedIn) nav.navigate("role") { launchSingleTop = true }
+            if (effect == LoginUiEffect.SignedIn) nav.navigate("role") {
+                popUpTo("splash") { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
     LaunchedEffect(staffVm) {
@@ -104,7 +114,7 @@ fun QueueFlowNavHost(onDarkChange: (Boolean) -> Unit) {
             contentWindowInsets = if (isSplash) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
             snackbarHost = { SnackbarHost(snack) },
             topBar = {
-                if (role != null && !isSplash) {
+                if (route !in setOf("splash", "login", "role", "settings")) {
                     TopAppBar(
                         title = { Text(stringResource(R.string.app_name)) },
                         actions = {
@@ -127,7 +137,7 @@ fun QueueFlowNavHost(onDarkChange: (Boolean) -> Unit) {
                 NavHost(navController = nav, startDestination = "splash", modifier = Modifier.weight(1f)) {
                     composable("splash") {
                         SplashScreen(
-                            onGetStarted = { nav.navigate("login") { popUpTo("splash") { inclusive = true } } },
+                            onGetStarted = { nav.navigate("login") { launchSingleTop = true } },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -136,14 +146,14 @@ fun QueueFlowNavHost(onDarkChange: (Boolean) -> Unit) {
                         LoginScreen(
                             state = login,
                             onAction = loginVm::onAction,
-                            onBack = { nav.navigate("splash") { popUpTo("login") { inclusive = true } } },
+                            onBack = { nav.popBackStack() },
                             onCreateAccount = { scope.launch { snack.showSnackbar(signupMessage) } },
                         )
                     }
                     composable("role") {
                         RoleScreen(
-                            onCustomer = { role = DemoRole.CUSTOMER; nav.navigate("branches") },
-                            onStaff = { role = DemoRole.STAFF; nav.navigate("staff") },
+                            onCustomer = { nav.openRoleHome("branches") },
+                            onStaff = { nav.openRoleHome("staff") },
                         )
                     }
                     composable("branches") {
@@ -215,8 +225,8 @@ fun QueueFlowNavHost(onDarkChange: (Boolean) -> Unit) {
                             offline = queue.offline,
                             onDarkChange = onDarkChange,
                             onOfflineChange = { queueVm.onAction(CustomerQueueUiAction.SetOffline(it)) },
-                            onCustomerRole = { role = DemoRole.CUSTOMER; nav.navigate("branches") },
-                            onStaffRole = { role = DemoRole.STAFF; nav.navigate("staff") },
+                            onCustomerRole = { nav.openRoleHome("branches") },
+                            onStaffRole = { nav.openRoleHome("staff") },
                             onBack = { nav.popBackStack() },
                         )
                     }

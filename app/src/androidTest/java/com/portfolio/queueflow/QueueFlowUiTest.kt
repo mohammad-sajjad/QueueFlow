@@ -46,9 +46,40 @@ class QueueFlowUiTest {
         rule.onNodeWithTag("call_next").assertIsDisplayed()
         rule.onNodeWithText("Add demo customer").performClick()
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("#1").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Waiting").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithTag("call_next").performClick()
-        rule.onNodeWithText("Start service").assertIsDisplayed()
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("Start service").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test fun loginBackReturnsToSplash() {
+        rule.onNodeWithText("Get started").performClick()
+        rule.onNodeWithTag("login_sign_in").assertIsDisplayed()
+        rule.waitForIdle()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText("Get started").assertIsDisplayed()
+    }
+
+    @Test fun roleSwitchClearsCustomerBackStack() {
+        openDemoRoles()
+        rule.onNodeWithText("Continue as customer").performClick()
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("Central Clinic").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Central Clinic").performClick()
+        rule.onAllNodesWithText("Join queue")[0].performClick()
+        rule.onNodeWithTag("confirm_join").performClick()
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("Your active token").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText("Find a branch").assertIsDisplayed()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Continue as staff").performClick()
+        rule.onNodeWithText("Staff dashboard").assertIsDisplayed()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText("Choose your role").assertIsDisplayed()
     }
 }
