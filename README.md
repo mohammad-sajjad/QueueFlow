@@ -44,7 +44,7 @@ Room is the local source of truth for tokens and their timelines. A unique activ
 
 1. Launch the app, tap **Get started**, enter the demo credentials and choose **Customer**.
 2. Open **Central Clinic → General consultation**, review the estimate, confirm join, and show the active token, position, ETA and timeline.
-3. Open **Check in** and enter `central`. Show the checked-in status.
+3. Open **Check in** and scan a QR code containing `queueflow://branch/central`, or enter `central` manually. Show the checked-in status.
 4. Open **Settings**, switch to **Staff**, add a sample customer and use **Call next**. Demonstrate **Recall**, **Start service** and **Complete**. Use **Skip** and **Return to queue** on another sample token if time permits.
 5. Switch back to **Customer** to show the updated token and history. Toggle demo offline mode and dark theme.
 
@@ -70,7 +70,7 @@ A debug APK is built locally; no signed release APK or demo video is bundled.
 
 ## Intentional demo boundaries
 
-Authentication, branches, realtime transport and notifications are local implementations behind replaceable interfaces. The QR check-in interface currently uses manual branch-code entry; camera scanning is not included. Two separate app installations do not synchronize because there is no server. Staff branch-open state and demo offline mode are in-memory controls; token state is durable in Room. Offline mode simulates loss of network and retains cached data. FCM, production identity, cross-device locking, remote APIs, payments, video calls and a full admin portal are outside this MVP. English and Hindi resources are included; change the device language to select one. Signup is shown as a future feature rather than creating a production account.
+Authentication, branches, realtime transport and notifications are local implementations behind replaceable interfaces. QR check-in uses Google Code Scanner through Google Play services; a device may need an initial scanner module download. The app requests no camera permission. Manual `central` or `north` entry remains available if scanning is cancelled or unavailable. QR payloads are `queueflow://branch/central` and `queueflow://branch/north`. Two separate app installations do not synchronize because there is no server. Staff branch-open state and demo offline mode are in-memory controls; token state is durable in Room. Offline mode simulates loss of network and retains cached data. FCM, production identity, cross-device locking, remote APIs, payments, video calls and a full admin portal are outside this MVP. English and Hindi resources are included; change the device language to select one. Signup is shown as a future feature rather than creating a production account.
 
 ## Next production integration
 

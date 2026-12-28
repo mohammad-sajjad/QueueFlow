@@ -64,6 +64,8 @@
     <string name="cancel_token">Cancel token</string>
     <string name="check_in_title">Branch check-in</string>
     <string name="check_in_subtitle">Scan a branch QR code or enter its demo code.</string>
+    <string name="scan_branch_qr">Scan branch QR code</string>
+    <string name="scan_failed">Could not open the scanner. Enter the branch code below.</string>
     <string name="branch_code">Branch code</string>
     <string name="demo_branch_codes">Demo codes: central, north</string>
     <string name="no_history">No tokens in your history.</string>

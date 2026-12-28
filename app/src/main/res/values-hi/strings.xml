@@ -64,6 +64,8 @@
     <string name="cancel_token">टोकन रद्द करें</string>
     <string name="check_in_title">शाखा चेक इन</string>
     <string name="check_in_subtitle">शाखा का QR कोड स्कैन करें या डेमो कोड डालें।</string>
+    <string name="scan_branch_qr">शाखा का QR कोड स्कैन करें</string>
+    <string name="scan_failed">स्कैनर नहीं खुल सका। नीचे शाखा का कोड डालें।</string>
     <string name="branch_code">शाखा कोड</string>
     <string name="demo_branch_codes">डेमो कोड: central, north</string>
     <string name="no_history">आपके इतिहास में कोई टोकन नहीं है।</string>

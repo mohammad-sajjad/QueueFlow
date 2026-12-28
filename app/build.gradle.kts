@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.hilt); implementation(libs.hilt.navigation); kapt(libs.hilt.compiler)
     implementation(libs.room); implementation(libs.room.ktx); kapt(libs.room.compiler)
     implementation(libs.work); implementation(libs.datastore); implementation(libs.coroutines.android)
+    implementation(libs.code.scanner)
 
     implementation(project(":domain"))
 

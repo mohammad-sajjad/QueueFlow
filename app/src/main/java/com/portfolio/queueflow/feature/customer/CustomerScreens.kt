@@ -26,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -37,6 +39,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.portfolio.queueflow.R
+import com.portfolio.queueflow.data.checkin.BranchQrScanner
 import com.portfolio.queueflow.domain.branch.Branch
 import com.portfolio.queueflow.domain.branch.Service
 import com.portfolio.queueflow.domain.queue.Token
@@ -44,6 +47,8 @@ import com.portfolio.queueflow.domain.queue.TokenStatus
 import com.portfolio.queueflow.domain.queue.etaMinutes
 import com.portfolio.queueflow.domain.queue.isActive
 import com.portfolio.queueflow.feature.branches.BranchesUiState
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 @Composable
 internal fun ScreenLayout(content: @Composable ColumnScope.() -> Unit) {
@@ -226,11 +231,42 @@ fun ActiveTokenScreen(
 }
 
 @Composable
-fun CheckInScreen(token: Token?, busy: Boolean, onSubmit: (String) -> Unit, onBack: () -> Unit) {
+fun CheckInScreen(
+    token: Token?,
+    busy: Boolean,
+    qrScanner: BranchQrScanner,
+    onSubmit: (String) -> Unit,
+    onBack: () -> Unit,
+) {
     var code by rememberSaveable { mutableStateOf("") }
+    var scanning by remember { mutableStateOf(false) }
+    var scanFailed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     ScreenLayout {
         BackButton(onBack)
         PageTitle(stringResource(R.string.check_in_title), stringResource(R.string.check_in_subtitle))
+        Button(
+            onClick = {
+                scanning = true
+                scanFailed = false
+                scope.launch {
+                    try {
+                        qrScanner.scan()?.let(onSubmit)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        scanFailed = true
+                    } finally {
+                        scanning = false
+                    }
+                }
+            },
+            enabled = token != null && !busy && !scanning,
+            modifier = Modifier.fillMaxWidth().testTag("scan_branch_qr"),
+        ) {
+            Text(stringResource(R.string.scan_branch_qr))
+        }
+        if (scanFailed) Text(stringResource(R.string.scan_failed), color = MaterialTheme.colorScheme.error)
         OutlinedTextField(
             value = code,
             onValueChange = { code = it },
@@ -239,7 +275,7 @@ fun CheckInScreen(token: Token?, busy: Boolean, onSubmit: (String) -> Unit, onBa
             modifier = Modifier.fillMaxWidth(),
         )
         Text(stringResource(R.string.demo_branch_codes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = { onSubmit(code) }, enabled = token != null && code.isNotBlank() && !busy) {
+        Button(onClick = { onSubmit(code) }, enabled = token != null && code.isNotBlank() && !busy && !scanning) {
             Text(stringResource(R.string.check_in))
         }
     }

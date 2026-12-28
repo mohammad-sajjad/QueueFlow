@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavHostController
 import com.portfolio.queueflow.R
+import com.portfolio.queueflow.data.checkin.GoogleBranchQrScanner
 import com.portfolio.queueflow.domain.queue.TokenStatus
 import com.portfolio.queueflow.domain.queue.isActive
 import com.portfolio.queueflow.feature.auth.LoginScreen
@@ -205,10 +207,13 @@ fun QueueFlowNavHost(onDarkChange: (Boolean) -> Unit) {
                         )
                     }
                     composable("checkin") {
+                        val context = LocalContext.current
+                        val qrScanner = remember(context) { GoogleBranchQrScanner(context) }
                         val token = queue.tokens.lastOrNull { it.customerId == DEMO_CUSTOMER_ID && it.status == TokenStatus.WAITING }
                         CheckInScreen(
                             token = token,
                             busy = queue.busy,
+                            qrScanner = qrScanner,
                             onSubmit = { code -> token?.let { queueVm.onAction(CustomerQueueUiAction.CheckIn(it.id, code)) } },
                             onBack = { nav.popBackStack() },
                         )
